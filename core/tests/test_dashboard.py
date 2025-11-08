@@ -54,6 +54,17 @@ class DashboardViewTests(TestCase):
         expected_span = (self.reservation.check_out - self.reservation.check_in).days
         self.assertEqual(reservation_segment["span"], expected_span)
 
+    def test_daily_availability_information_present(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("core:dashboard"))
+        day_cards = response.context["calendar_days"]
+        for card in day_cards:
+            day = card["date"]
+            expected_free = 1
+            if self.reservation.check_in <= day < self.reservation.check_out:
+                expected_free -= 1
+            self.assertEqual(card["free"], expected_free)
+
 
 class ReservationRequestFormTests(TestCase):
     def setUp(self):

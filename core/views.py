@@ -130,6 +130,15 @@ class DashboardView(StaffOnlyMixin, TemplateView):
             calendar.append({"room": room, "segments": segments})
         return calendar
 
+    def _daily_availability(self, days, reservations, total_rooms):
+        availability = {}
+        for day in days:
+            occupied = sum(
+                1 for res in reservations if res.check_in <= day < res.check_out
+            )
+            availability[day] = max(total_rooms - occupied, 0)
+        return availability
+
     def get_context_data(self, **kwargs):
         reservation_form = kwargs.get("reservation_form")
         context = super().get_context_data(**kwargs)
@@ -141,14 +150,17 @@ class DashboardView(StaffOnlyMixin, TemplateView):
         reservations = Reservation.objects.filter(
             check_out__gt=month_start, check_in__lt=next_month
         ).select_related("customer", "room")
+        total_rooms = rooms.count()
 
         week_headers = self._build_week_headers(days)
+        availability = self._daily_availability(days, reservations, total_rooms)
+        day_cards = [{"date": day, "free": availability[day]} for day in days]
 
         context.update(
             {
                 "month_start": month_start,
                 "month_end": month_end,
-                "calendar_days": days,
+                "calendar_days": day_cards,
                 "week_headers": week_headers,
                 "room_calendar": self._build_calendar(rooms, days, reservations),
                 "reservation_form": reservation_form

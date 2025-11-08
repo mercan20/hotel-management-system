@@ -8,6 +8,10 @@
     }
     .calendar-table {
         min-width: 900px;
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 0;
     }
     .calendar-table th,
     .calendar-table td {
@@ -47,6 +51,31 @@
         background: #b8f2e6 !important;
         border-color: #17a2b8;
     }
+    .day-header {
+        padding: 0.1rem 0.25rem;
+        background: #f8f9fb;
+    }
+    .day-header.weekend {
+        background: #e8f4ff;
+    }
+    .day-header .day-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    .day-header .day-number {
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .day-header .day-month {
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    .day-header .day-free {
+        font-size: 0.75rem;
+        color: #0d6efd;
+    }
     .calendar-slot {
         min-height: 48px;
         border: 1px solid #dee2e6;
@@ -62,13 +91,22 @@
         outline-offset: -2px;
     }
     .reservation-cell {
-        background: #d4edda;
-        color: #0a3622;
         cursor: pointer;
+        border: none;
     }
-    .reservation-cell.status-draft {
-        background: #fff3cd;
-        color: #3d2f00;
+    .reservation-cell.status-confirmed {
+        background: #198754;
+        color: #fff;
+    }
+    .reservation-cell.status-checked_in,
+    .reservation-cell.status-checked_out {
+        background: #0d6efd;
+        color: #fff;
+    }
+    .reservation-cell.status-draft,
+    .reservation-cell.status-cancelled {
+        background: #ffc107;
+        color: #1f1a00;
     }
     .reservation-label {
         width: 100%;
@@ -129,10 +167,14 @@
             </tr>
             <tr>
                 {% for day in calendar_days %}
-                    <th>
-                        <div class="fw-semibold">{{ day|date:"d" }}</div>
-                        <div class="text-muted">{{ day|date:"D" }}</div>
+                    {% with weekday=day.date|date:"w" %}
+                    <th class="day-header {% if weekday in '06' %}weekend{% endif %}">
+                        <div class="day-name">{{ day.date|date:"D" }}</div>
+                        <div class="day-number">{{ day.date|date:"d" }}</div>
+                        <div class="day-month">{{ day.date|date:"b" }}</div>
+                        <div class="day-free">{{ day.free }} frei</div>
                     </th>
+                    {% endwith %}
                 {% endfor %}
             </tr>
         </thead>
