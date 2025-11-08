@@ -15,6 +15,7 @@ db.sqlite3
 
 # Tooling
 .codex/
+reports/
 
 # VS Code
 .vscode/
