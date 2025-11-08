@@ -7,11 +7,12 @@
         overflow-x: auto;
     }
     .calendar-table {
-        min-width: 900px;
+        min-width: 960px;
         width: 100%;
         table-layout: fixed;
         border-collapse: separate;
         border-spacing: 0;
+        font-size: 0.85rem;
     }
     .calendar-table th,
     .calendar-table td {
@@ -52,8 +53,9 @@
         border-color: #17a2b8;
     }
     .day-header {
-        padding: 0.1rem 0.25rem;
+        padding: 0.3rem 0.35rem 0.2rem;
         background: #f8f9fb;
+        border-bottom: 2px solid #cbd3da;
     }
     .day-header.weekend {
         background: #e8f4ff;
@@ -63,18 +65,23 @@
         font-size: 0.9rem;
     }
     .day-header .day-number {
-        font-size: 1.25rem;
+        font-size: 1.15rem;
         font-weight: 700;
         line-height: 1;
     }
-    .day-header .day-month {
-        text-transform: uppercase;
-        font-size: 0.75rem;
-        color: #6c757d;
-    }
-    .day-header .day-free {
+    .day-header .day-availability {
+        border-top: 1px solid #d7dde4;
+        margin-top: 0.15rem;
+        padding-top: 0.15rem;
         font-size: 0.75rem;
         color: #0d6efd;
+        display: flex;
+        justify-content: center;
+        gap: 0.2rem;
+        align-items: center;
+    }
+    .day-header .day-availability span:first-child {
+        font-weight: 600;
     }
     .calendar-slot {
         min-height: 48px;
@@ -171,8 +178,7 @@
                     <th class="day-header {% if weekday in '06' %}weekend{% endif %}">
                         <div class="day-name">{{ day.date|date:"D" }}</div>
                         <div class="day-number">{{ day.date|date:"d" }}</div>
-                        <div class="day-month">{{ day.date|date:"b" }}</div>
-                        <div class="day-free">{{ day.free }} frei</div>
+                        <div class="day-availability"><span>{{ day.free }}</span><span>frei</span></div>
                     </th>
                     {% endwith %}
                 {% endfor %}
