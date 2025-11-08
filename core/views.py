@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
@@ -88,6 +89,7 @@ class DashboardView(StaffOnlyMixin, TemplateView):
         return calendar
 
     def get_context_data(self, **kwargs):
+        reservation_form = kwargs.get("reservation_form")
         context = super().get_context_data(**kwargs)
         month_start, month_end, next_month = self._resolve_month()
         total_days = (month_end - month_start).days + 1
@@ -104,7 +106,8 @@ class DashboardView(StaffOnlyMixin, TemplateView):
                 "month_end": month_end,
                 "calendar_days": days,
                 "room_calendar": self._build_calendar(rooms, days, reservations),
-                "reservation_form": ReservationRequestForm(
+                "reservation_form": reservation_form
+                or ReservationRequestForm(
                     initial={
                         "check_in": self.request.GET.get("check_in"),
                         "check_out": self.request.GET.get("check_out"),
@@ -131,10 +134,10 @@ class ReservationCreateView(StaffPermissionRequiredMixin, View):
                 request,
                 f"Reservierung für {reservation.customer} ({reservation.room}) gespeichert.",
             )
-        else:
-            messages.error(
-                request,
-                "Reservierung konnte nicht angelegt werden. "
-                f"{form.errors.as_text()}",
-            )
-        return HttpResponseRedirect(reverse("core:dashboard"))
+            return HttpResponseRedirect(reverse("core:dashboard"))
+
+        messages.error(request, "Reservierung konnte nicht angelegt werden.")
+        dashboard = DashboardView()
+        dashboard.request = request
+        context = dashboard.get_context_data(reservation_form=form)
+        return render(request, dashboard.template_name, context, status=400)

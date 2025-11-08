@@ -14,21 +14,61 @@ class ReservationRequestForm(forms.Form):
         (Reservation.Status.DRAFT, "Anfrage (noch offen)"),
     ]
 
-    room = forms.ModelChoiceField(queryset=Room.objects.none())
-    check_in = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    check_out = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    status = forms.ChoiceField(choices=STATUS_CHOICES, initial=Reservation.Status.CONFIRMED)
-    guest_count = forms.IntegerField(min_value=1, max_value=10, initial=1)
-    notes = forms.CharField(widget=forms.Textarea, required=False)
+    room = forms.ModelChoiceField(
+        queryset=Room.objects.none(),
+        widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
+    )
+    check_in = forms.DateField(
+        widget=forms.DateInput(
+            attrs={"type": "date", "class": "form-control form-control-sm"}
+        )
+    )
+    check_out = forms.DateField(
+        widget=forms.DateInput(
+            attrs={"type": "date", "class": "form-control form-control-sm"}
+        )
+    )
+    status = forms.ChoiceField(
+        choices=STATUS_CHOICES,
+        initial=Reservation.Status.CONFIRMED,
+        widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
+    )
+    guest_count = forms.IntegerField(
+        min_value=1,
+        max_value=10,
+        initial=1,
+        widget=forms.NumberInput(attrs={"class": "form-control form-control-sm"}),
+    )
+    notes = forms.CharField(
+        label="Notizen",
+        widget=forms.Textarea(
+            attrs={"class": "form-control form-control-sm", "rows": 4}
+        ),
+        required=False,
+    )
 
     customer_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
-    customer_name = forms.CharField(label="Name")
-    customer_email = forms.EmailField(label="E-Mail")
-    customer_phone = forms.CharField(label="Telefon")
-    customer_company = forms.CharField(required=False, label="Firma")
+    customer_name = forms.CharField(
+        label="Name", widget=forms.TextInput(attrs={"class": "form-control form-control-sm"})
+    )
+    customer_email = forms.EmailField(
+        label="E-Mail",
+        widget=forms.EmailInput(attrs={"class": "form-control form-control-sm"}),
+    )
+    customer_phone = forms.CharField(
+        label="Telefon",
+        widget=forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+    )
+    customer_company = forms.CharField(
+        required=False,
+        label="Firma",
+        widget=forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+    )
     customer_address = forms.CharField(
         required=False,
-        widget=forms.Textarea,
+        widget=forms.Textarea(
+            attrs={"class": "form-control form-control-sm", "rows": 3}
+        ),
         label="Adresse",
     )
 

@@ -124,7 +124,7 @@
 </div>
 
 {% if perms.core.can_manage_reservations %}
-<div class="row g-4">
+<div class="row g-4 align-items-start">
     <div class="col-xl-8">
         <div class="card shadow-sm">
             <div class="card-header">Neue Reservierung / Anfrage</div>
@@ -133,7 +133,7 @@
                     Freie Tage anklicken, um Zeitraum und Zimmer vorzufüllen. Danach Kundendaten prüfen bzw. übernehmen und Reservierung speichern.
                 </p>
                 <div class="alert alert-info d-none" id="selectionInfo"></div>
-                <form method="post" action="{% url 'core:reservation_create' %}" id="reservation-form">
+                <form method="post" action="{% url 'core:reservation_create' %}" id="reservation-form" class="reservation-form">
                     {% csrf_token %}
                     {% if reservation_form.non_field_errors %}
                         <div class="alert alert-danger">
@@ -141,35 +141,45 @@
                         </div>
                     {% endif %}
                     {{ reservation_form.customer_id }}
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
+                    <div class="row g-3">
+                        <div class="col-md-4">
                             <label class="form-label" for="{{ reservation_form.room.id_for_label }}">Zimmer</label>
                             {{ reservation_form.room }}
+                            {% if reservation_form.room.errors %}
+                                <div class="text-danger small">{{ reservation_form.room.errors|join:", " }}</div>
+                            {% endif %}
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-4">
                             <label class="form-label" for="{{ reservation_form.check_in.id_for_label }}">Anreise</label>
                             {{ reservation_form.check_in }}
+                            {% if reservation_form.check_in.errors %}
+                                <div class="text-danger small">{{ reservation_form.check_in.errors|join:", " }}</div>
+                            {% endif %}
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label" for "{{ reservation_form.check_out.id_for_label }}">Abreise</label>
+                        <div class="col-md-4">
+                            <label class="form-label" for="{{ reservation_form.check_out.id_for_label }}">Abreise</label>
                             {{ reservation_form.check_out }}
+                            {% if reservation_form.check_out.errors %}
+                                <div class="text-danger small">{{ reservation_form.check_out.errors|join:", " }}</div>
+                            {% endif %}
                         </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-4">
                             <label class="form-label" for="{{ reservation_form.status.id_for_label }}">Status</label>
                             {{ reservation_form.status }}
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-4">
                             <label class="form-label" for="{{ reservation_form.guest_count.id_for_label }}">Personen</label>
                             {{ reservation_form.guest_count }}
+                            {% if reservation_form.guest_count.errors %}
+                                <div class="text-danger small">{{ reservation_form.guest_count.errors|join:", " }}</div>
+                            {% endif %}
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Notizen</label>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ reservation_form.notes.id_for_label }}">Notizen</label>
                             {{ reservation_form.notes }}
                         </div>
                     </div>
-                    <div class="border rounded p-3 mb-3 bg-light">
+                    <div class="border rounded p-3 mb-3 bg-light mt-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h2 class="h6 mb-0">Kundendaten</h2>
                             <div>
@@ -178,25 +188,34 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Name</label>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ reservation_form.customer_name.id_for_label }}">Name</label>
                                 {{ reservation_form.customer_name }}
+                                {% if reservation_form.customer_name.errors %}
+                                    <div class="text-danger small">{{ reservation_form.customer_name.errors|join:", " }}</div>
+                                {% endif %}
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">E-Mail</label>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ reservation_form.customer_email.id_for_label }}">E-Mail</label>
                                 {{ reservation_form.customer_email }}
+                                {% if reservation_form.customer_email.errors %}
+                                    <div class="text-danger small">{{ reservation_form.customer_email.errors|join:", " }}</div>
+                                {% endif %}
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Telefon</label>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ reservation_form.customer_phone.id_for_label }}">Telefon</label>
                                 {{ reservation_form.customer_phone }}
+                                {% if reservation_form.customer_phone.errors %}
+                                    <div class="text-danger small">{{ reservation_form.customer_phone.errors|join:", " }}</div>
+                                {% endif %}
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Firma</label>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ reservation_form.customer_company.id_for_label }}">Firma</label>
                                 {{ reservation_form.customer_company }}
                             </div>
-                            <div class="col-12 mb-3">
-                                <label class="form-label">Adresse</label>
+                            <div class="col-12">
+                                <label class="form-label" for="{{ reservation_form.customer_address.id_for_label }}">Adresse</label>
                                 {{ reservation_form.customer_address }}
                             </div>
                             <div class="col-12">
@@ -222,11 +241,11 @@
                         <button type="button"
                                 class="list-group-item list-group-item-action customer-list-item"
                                 data-id="{{ customer.id }}"
-                                data-name="{{ customer.full_name }}"
-                                data-email="{{ customer.email }}"
-                                data-phone="{{ customer.phone_number }}"
-                                data-company="{{ customer.company|default_if_none:'' }}"
-                                data-address="{{ customer.address|default_if_none:'' }}">
+                                data-name="{{ customer.full_name|escape }}"
+                                data-email="{{ customer.email|escape }}"
+                                data-phone="{{ customer.phone_number|escape }}"
+                                data-company="{{ customer.company|default_if_none:''|escape }}"
+                                data-address="{{ customer.address|default_if_none:''|escape }}">
                             <div class="fw-semibold">{{ customer.full_name }}</div>
                             <div class="small text-muted">{{ customer.email }} · {{ customer.phone_number }}</div>
                         </button>
@@ -292,7 +311,8 @@ document.addEventListener("DOMContentLoaded", function() {
         const checkoutDisplay = new Date(selection.end);
         checkoutDisplay.setDate(checkoutDisplay.getDate() - 1);
         selectionInfo.classList.remove("d-none");
-        selectionInfo.textContent = `Ausgewählt: Zimmer ${selection.roomLabel} vom ${selection.start} bis ${checkoutDisplay.toISOString().slice(0, 10)}`;
+        const checkoutText = checkoutDisplay.toISOString().slice(0, 10);
+        selectionInfo.textContent = `Ausgewählt: Zimmer ${selection.roomLabel} vom ${selection.start} bis ${checkoutText}`;
     }
 
     function updateFormFields() {
