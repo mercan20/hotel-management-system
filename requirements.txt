@@ -1,0 +1,4 @@
+Django==4.2.16
+psycopg2-binary==2.9.9
+WeasyPrint==61.2
+reportlab==4.2.0
