@@ -13,7 +13,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from .forms import ReservationRequestForm
-from .models import Reservation, Room
+from .models import Customer, Reservation, Room
 
 
 class StaffOnlyMixin(LoginRequiredMixin):
@@ -114,6 +114,7 @@ class DashboardView(StaffOnlyMixin, TemplateView):
                 "prev_month": (month_start - timedelta(days=1)).replace(day=1),
                 "next_month": next_month,
                 "current_month_label": month_start.strftime("%B %Y"),
+                "customers": Customer.objects.order_by("full_name"),
             }
         )
         return context

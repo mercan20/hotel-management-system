@@ -64,8 +64,12 @@ class ReservationRequestFormTests(TestCase):
                 "room": self.room.id,
                 "check_in": date.today() + timedelta(days=5),
                 "check_out": date.today() + timedelta(days=7),
+                "status": Reservation.Status.CONFIRMED,
                 "guest_count": 2,
-                "customer": self.customer.id,
+                "customer_id": self.customer.id,
+                "customer_name": self.customer.full_name,
+                "customer_email": self.customer.email,
+                "customer_phone": self.customer.phone_number,
             }
         )
         self.assertTrue(form.is_valid(), form.errors)
@@ -78,15 +82,17 @@ class ReservationRequestFormTests(TestCase):
                 "room": self.room.id,
                 "check_in": date.today() + timedelta(days=8),
                 "check_out": date.today() + timedelta(days=10),
+                "status": Reservation.Status.DRAFT,
                 "guest_count": 1,
-                "new_customer_name": "Neu Gast",
-                "new_customer_email": "neu@example.com",
-                "new_customer_phone": "+49999",
+                "customer_name": "Neu Gast",
+                "customer_email": "neu@example.com",
+                "customer_phone": "+49999",
             }
         )
         self.assertTrue(form.is_valid(), form.errors)
         reservation = form.save()
         self.assertEqual(reservation.customer.full_name, "Neu Gast")
+        self.assertEqual(reservation.status, Reservation.Status.DRAFT)
 
 
 class ReservationCreateViewTests(TestCase):
@@ -113,10 +119,11 @@ class ReservationCreateViewTests(TestCase):
                 "room": self.room.id,
                 "check_in": date.today() + timedelta(days=2),
                 "check_out": date.today() + timedelta(days=4),
+                "status": Reservation.Status.CONFIRMED,
                 "guest_count": 2,
-                "new_customer_name": "Business Gast",
-                "new_customer_email": "biz@example.com",
-                "new_customer_phone": "+49222",
+                "customer_name": "Business Gast",
+                "customer_email": "biz@example.com",
+                "customer_phone": "+49222",
             },
         )
         self.assertRedirects(response, reverse("core:dashboard"))
@@ -135,10 +142,11 @@ class ReservationCreateViewTests(TestCase):
                 "room": self.room.id,
                 "check_in": date.today() + timedelta(days=2),
                 "check_out": date.today() + timedelta(days=4),
+                "status": Reservation.Status.CONFIRMED,
                 "guest_count": 2,
-                "new_customer_name": "Blocked",
-                "new_customer_email": "blocked@example.com",
-                "new_customer_phone": "+49333",
+                "customer_name": "Blocked",
+                "customer_email": "blocked@example.com",
+                "customer_phone": "+49333",
             },
         )
         self.assertEqual(response.status_code, 403)

@@ -9,24 +9,24 @@ from .models import Customer, Reservation, Room
 
 
 class ReservationRequestForm(forms.Form):
+    STATUS_CHOICES = [
+        (Reservation.Status.CONFIRMED, "Sichere Reservierung / Buchung"),
+        (Reservation.Status.DRAFT, "Anfrage (noch offen)"),
+    ]
+
     room = forms.ModelChoiceField(queryset=Room.objects.none())
     check_in = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     check_out = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    status = forms.ChoiceField(choices=STATUS_CHOICES, initial=Reservation.Status.CONFIRMED)
     guest_count = forms.IntegerField(min_value=1, max_value=10, initial=1)
     notes = forms.CharField(widget=forms.Textarea, required=False)
 
-    customer = forms.ModelChoiceField(
-        queryset=Customer.objects.none(),
-        required=False,
-        label="Vorhandener Kunde",
-    )
-    new_customer_name = forms.CharField(required=False, label="Neuer Kunde – Name")
-    new_customer_email = forms.EmailField(required=False, label="Neuer Kunde – Email")
-    new_customer_phone = forms.CharField(
-        required=False, label="Neuer Kunde – Telefonnummer"
-    )
-    new_customer_company = forms.CharField(required=False, label="Firma")
-    new_customer_address = forms.CharField(
+    customer_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
+    customer_name = forms.CharField(label="Name")
+    customer_email = forms.EmailField(label="E-Mail")
+    customer_phone = forms.CharField(label="Telefon")
+    customer_company = forms.CharField(required=False, label="Firma")
+    customer_address = forms.CharField(
         required=False,
         widget=forms.Textarea,
         label="Adresse",
@@ -37,7 +37,6 @@ class ReservationRequestForm(forms.Form):
         self.fields["room"].queryset = Room.objects.filter(
             status=Room.Status.ACTIVE
         ).order_by("number")
-        self.fields["customer"].queryset = Customer.objects.order_by("full_name")
 
     def clean(self):
         data = super().clean()
@@ -51,17 +50,17 @@ class ReservationRequestForm(forms.Form):
         if check_in and check_in < timezone.localdate():
             raise forms.ValidationError("Vergangene Tage können nicht gebucht werden.")
 
-        has_existing = data.get("customer")
-        new_customer_name = data.get("new_customer_name")
-        if not has_existing and not new_customer_name:
+        customer_name = data.get("customer_name")
+        customer_email = data.get("customer_email")
+        customer_phone = data.get("customer_phone")
+        if not all([customer_name, customer_email, customer_phone]):
             raise forms.ValidationError(
-                "Bitte bestehenden Kunden wählen oder neue Kundendaten eingeben."
+                "Name, E-Mail und Telefonnummer sind Pflichtfelder für Kunden."
             )
-        if not has_existing:
-            if not data.get("new_customer_email"):
-                raise forms.ValidationError("E-Mail für neuen Kunden erforderlich.")
-            if not data.get("new_customer_phone"):
-                raise forms.ValidationError("Telefonnummer für neuen Kunden erforderlich.")
+        customer_id = data.get("customer_id")
+        if customer_id:
+            if not Customer.objects.filter(pk=customer_id).exists():
+                raise forms.ValidationError("Ausgewählter Kunde existiert nicht mehr.")
 
         if room and check_in and check_out:
             overlaps = (
@@ -77,17 +76,27 @@ class ReservationRequestForm(forms.Form):
         return data
 
     def _build_customer(self) -> Customer:
-        existing = self.cleaned_data.get("customer")
-        if existing:
-            return existing
-
-        return Customer.objects.create(
-            full_name=self.cleaned_data["new_customer_name"],
-            email=self.cleaned_data.get("new_customer_email"),
-            phone_number=self.cleaned_data.get("new_customer_phone"),
-            company=self.cleaned_data.get("new_customer_company") or "",
-            address=self.cleaned_data.get("new_customer_address") or "",
-        )
+        customer_id = self.cleaned_data.get("customer_id")
+        data = {
+            "full_name": self.cleaned_data["customer_name"],
+            "email": self.cleaned_data["customer_email"],
+            "phone_number": self.cleaned_data["customer_phone"],
+            "company": self.cleaned_data.get("customer_company") or "",
+            "address": self.cleaned_data.get("customer_address") or "",
+        }
+        if customer_id:
+            try:
+                customer = Customer.objects.get(pk=customer_id)
+            except Customer.DoesNotExist as exc:
+                raise forms.ValidationError("Ausgewählter Kunde existiert nicht mehr.") from exc
+            customer.full_name = data["full_name"]
+            customer.email = data["email"]
+            customer.phone_number = data["phone_number"]
+            customer.company = data["company"]
+            customer.address = data["address"]
+            customer.save()
+            return customer
+        return Customer.objects.create(**data)
 
     def save(self, user=None) -> Reservation:
         customer = self._build_customer()
@@ -96,6 +105,7 @@ class ReservationRequestForm(forms.Form):
             room=self.cleaned_data["room"],
             check_in=self.cleaned_data["check_in"],
             check_out=self.cleaned_data["check_out"],
+            status=self.cleaned_data["status"],
             guest_count=self.cleaned_data["guest_count"],
             notes=self.cleaned_data.get("notes") or "",
             created_by=user,

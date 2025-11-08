@@ -50,6 +50,14 @@
     .reservation-hint {
         font-size: 0.9rem;
     }
+    .customer-list {
+        max-height: 420px;
+        overflow-y: auto;
+    }
+    .customer-list-item.active {
+        background: #0d6efd;
+        color: #fff;
+    }
 </style>
 {% endblock %}
 {% block content %}
@@ -117,12 +125,12 @@
 
 {% if perms.core.can_manage_reservations %}
 <div class="row g-4">
-    <div class="col-lg-6">
+    <div class="col-xl-8">
         <div class="card shadow-sm">
-            <div class="card-header">Neue Reservierung</div>
+            <div class="card-header">Neue Reservierung / Anfrage</div>
             <div class="card-body">
                 <p class="reservation-hint">
-                    Freie Tage anklicken, um Zeitraum und Zimmer vorzufüllen. Danach Formular ausfüllen bzw. Kunden auswählen.
+                    Freie Tage anklicken, um Zeitraum und Zimmer vorzufüllen. Danach Kundendaten prüfen bzw. übernehmen und Reservierung speichern.
                 </p>
                 <div class="alert alert-info d-none" id="selectionInfo"></div>
                 <form method="post" action="{% url 'core:reservation_create' %}" id="reservation-form">
@@ -132,61 +140,102 @@
                             {{ reservation_form.non_field_errors }}
                         </div>
                     {% endif %}
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ reservation_form.room.id_for_label }}">Zimmer</label>
-                        {{ reservation_form.room }}
-                    </div>
+                    {{ reservation_form.customer_id }}
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ reservation_form.room.id_for_label }}">Zimmer</label>
+                            {{ reservation_form.room }}
+                        </div>
+                        <div class="col-md-4 mb-3">
                             <label class="form-label" for="{{ reservation_form.check_in.id_for_label }}">Anreise</label>
                             {{ reservation_form.check_in }}
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="{{ reservation_form.check_out.id_for_label }}">Abreise</label>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for "{{ reservation_form.check_out.id_for_label }}">Abreise</label>
                             {{ reservation_form.check_out }}
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Vorhandener Kunde</label>
-                        {{ reservation_form.customer }}
-                    </div>
-                    <div class="border rounded p-3 mb-3">
-                        <div class="form-text mb-2">Oder neuen Kunden anlegen:</div>
-                        <div class="mb-2">
-                            <label class="form-label">Name</label>
-                            {{ reservation_form.new_customer_name }}
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ reservation_form.status.id_for_label }}">Status</label>
+                            {{ reservation_form.status }}
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">E-Mail</label>
-                            {{ reservation_form.new_customer_email }}
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ reservation_form.guest_count.id_for_label }}">Personen</label>
+                            {{ reservation_form.guest_count }}
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Telefon</label>
-                            {{ reservation_form.new_customer_phone }}
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label">Firma</label>
-                            {{ reservation_form.new_customer_company }}
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label">Adresse</label>
-                            {{ reservation_form.new_customer_address }}
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Notizen</label>
+                            {{ reservation_form.notes }}
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Personen</label>
-                        {{ reservation_form.guest_count }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Notizen</label>
-                        {{ reservation_form.notes }}
+                    <div class="border rounded p-3 mb-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h2 class="h6 mb-0">Kundendaten</h2>
+                            <div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="clearCustomerSelection">
+                                    Neue Kundin / neuen Kunden erfassen
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Name</label>
+                                {{ reservation_form.customer_name }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">E-Mail</label>
+                                {{ reservation_form.customer_email }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Telefon</label>
+                                {{ reservation_form.customer_phone }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Firma</label>
+                                {{ reservation_form.customer_company }}
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Adresse</label>
+                                {{ reservation_form.customer_address }}
+                            </div>
+                            <div class="col-12">
+                                <div id="customerSelectionSummary" class="small text-muted"></div>
+                            </div>
+                        </div>
                     </div>
                     <button class="btn btn-primary w-100" type="submit">Reservierung speichern</button>
                 </form>
             </div>
         </div>
     </div>
-    <div class="col-lg-6">
+    <div class="col-xl-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Kundenbuch</span>
+                <span class="badge bg-secondary">{{ customers|length }}</span>
+            </div>
+            <div class="card-body">
+                <input type="search" class="form-control form-control-sm mb-3" placeholder="Suchen nach Name, Firma oder Email..." id="customerSearch">
+                <div class="list-group customer-list" id="customerList">
+                    {% for customer in customers %}
+                        <button type="button"
+                                class="list-group-item list-group-item-action customer-list-item"
+                                data-id="{{ customer.id }}"
+                                data-name="{{ customer.full_name }}"
+                                data-email="{{ customer.email }}"
+                                data-phone="{{ customer.phone_number }}"
+                                data-company="{{ customer.company|default_if_none:'' }}"
+                                data-address="{{ customer.address|default_if_none:'' }}">
+                            <div class="fw-semibold">{{ customer.full_name }}</div>
+                            <div class="small text-muted">{{ customer.email }} · {{ customer.phone_number }}</div>
+                        </button>
+                    {% empty %}
+                        <div class="text-muted">Noch keine Kunden vorhanden.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
         <div class="card shadow-sm">
             <div class="card-header">Legende</div>
             <div class="card-body">
@@ -209,31 +258,28 @@
 {% endif %}
 
 <script>
-(function() {
-    const cells = document.querySelectorAll(".calendar-cell");
-    const selectionInfo = document.getElementById("selectionInfo");
+document.addEventListener("DOMContentLoaded", function() {
     const form = document.getElementById("reservation-form");
     if (!form) {
         return;
     }
+
+    // Calendar selection
     const roomField = form.querySelector("[name='room']");
     const checkInField = form.querySelector("[name='check_in']");
     const checkOutField = form.querySelector("[name='check_out']");
-
+    const selectionInfo = document.getElementById("selectionInfo");
     let selection = { room: null, roomLabel: null, start: null, end: null, completed: false };
 
     function clearHighlights() {
-        document.querySelectorAll(".calendar-cell.selected").forEach(cell => {
-            cell.classList.remove("selected");
-        });
+        document.querySelectorAll(".calendar-cell.selected").forEach(cell => cell.classList.remove("selected"));
     }
 
     function applySelectionHighlight() {
-        if (!selectionInfo) {
-            return;
-        }
-        if (!selection.room || !selection.start || !selection.end) {
-            selectionInfo.classList.add("d-none");
+        if (!selectionInfo || !selection.room || !selection.start || !selection.end) {
+            if (selectionInfo) {
+                selectionInfo.classList.add("d-none");
+            }
             return;
         }
         clearHighlights();
@@ -259,8 +305,7 @@
     }
 
     function setSelection(cell) {
-        const status = cell.dataset.status;
-        if (status !== "free") {
+        if (cell.dataset.status !== "free") {
             return;
         }
         const room = cell.dataset.room;
@@ -271,13 +316,7 @@
         const nextDayIso = nextDay.toISOString().slice(0, 10);
 
         if (!selection.room || selection.room !== room || selection.completed) {
-            selection = {
-                room,
-                roomLabel,
-                start: day,
-                end: nextDayIso,
-                completed: false,
-            };
+            selection = { room, roomLabel, start: day, end: nextDayIso, completed: false };
             clearHighlights();
         } else {
             if (day < selection.start) {
@@ -291,9 +330,77 @@
         updateFormFields();
     }
 
-    cells.forEach(cell => {
+    document.querySelectorAll(".calendar-cell").forEach(cell => {
         cell.addEventListener("click", () => setSelection(cell));
     });
-})();
+
+    // Customer selection
+    const customerIdInput = form.querySelector("[name='customer_id']");
+    const nameField = form.querySelector("[name='customer_name']");
+    const emailField = form.querySelector("[name='customer_email']");
+    const phoneField = form.querySelector("[name='customer_phone']");
+    const companyField = form.querySelector("[name='customer_company']");
+    const addressField = form.querySelector("[name='customer_address']");
+    const customerSummary = document.getElementById("customerSelectionSummary");
+    const clearCustomerBtn = document.getElementById("clearCustomerSelection");
+    const customerSearch = document.getElementById("customerSearch");
+    const customerList = document.getElementById("customerList");
+
+    function updateCustomerSummary() {
+        if (!customerSummary) {
+            return;
+        }
+        if (customerIdInput.value) {
+            customerSummary.textContent = `Übernommener Kunde (ID ${customerIdInput.value}) – Änderungen werden gespeichert.`;
+        } else {
+            customerSummary.textContent = "Neuer Kunde – bitte Pflichtfelder ausfüllen.";
+        }
+    }
+
+    function clearCustomerSelection() {
+        customerIdInput.value = "";
+        document.querySelectorAll(".customer-list-item.active").forEach(item => item.classList.remove("active"));
+        nameField.value = "";
+        emailField.value = "";
+        phoneField.value = "";
+        if (companyField) companyField.value = "";
+        if (addressField) addressField.value = "";
+        updateCustomerSummary();
+    }
+
+    function populateCustomerFromItem(item) {
+        document.querySelectorAll(".customer-list-item.active").forEach(btn => btn.classList.remove("active"));
+        item.classList.add("active");
+        customerIdInput.value = item.dataset.id;
+        nameField.value = item.dataset.name;
+        emailField.value = item.dataset.email;
+        phoneField.value = item.dataset.phone;
+        if (companyField) companyField.value = item.dataset.company || "";
+        if (addressField) addressField.value = item.dataset.address || "";
+        updateCustomerSummary();
+    }
+
+    if (customerList) {
+        customerList.querySelectorAll(".customer-list-item").forEach(item => {
+            item.addEventListener("click", () => populateCustomerFromItem(item));
+        });
+    }
+
+    if (clearCustomerBtn) {
+        clearCustomerBtn.addEventListener("click", () => clearCustomerSelection());
+    }
+
+    if (customerSearch && customerList) {
+        customerSearch.addEventListener("input", event => {
+            const term = event.target.value.toLowerCase();
+            customerList.querySelectorAll(".customer-list-item").forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.classList.toggle("d-none", !text.includes(term));
+            });
+        });
+    }
+
+    updateCustomerSummary();
+});
 </script>
 {% endblock %}
