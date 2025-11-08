@@ -12,7 +12,7 @@
         table-layout: fixed;
         border-collapse: separate;
         border-spacing: 0;
-        font-size: 0.85rem;
+        font-size: 0.8rem;
     }
     .calendar-table th,
     .calendar-table td {
@@ -31,9 +31,11 @@
     .calendar-table th.room-label {
         position: sticky;
         left: 0;
+        width: 140px;
         background: #fff;
         text-align: left;
         z-index: 1;
+        padding: 0.5rem;
     }
     .calendar-cell {
         min-width: 42px;
@@ -189,7 +191,7 @@
             <tr>
                 <th class="room-label">
                     <div class="fw-semibold">{{ row.room.number }}</div>
-                    <small class="text-muted">{{ row.room.get_category_display }}</small>
+                    <small class="text-muted d-block">{{ row.room.get_category_display }}</small>
                 </th>
                 {% for segment in row.segments %}
                     {% if segment.kind == "reservation" %}
