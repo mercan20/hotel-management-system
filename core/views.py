@@ -55,6 +55,71 @@ class DashboardView(StaffOnlyMixin, TemplateView):
         month_end = next_month - timedelta(days=1)
         return month_start, month_end, next_month
 
+    def _build_week_headers(self, days):
+        headers = []
+        for day in days:
+            week = day.isocalendar()[1]
+            if headers and headers[-1]["week"] == week:
+                headers[-1]["span"] += 1
+            else:
+                headers.append({"week": week, "span": 1})
+        return headers
+
+    def _build_room_segments(self, room, days, reservations_by_room):
+        segments = []
+        room_reservations = sorted(
+            reservations_by_room.get(room.id, []), key=lambda r: r.check_in
+        )
+        total_days = len(days)
+        idx = 0
+
+        def find_active(day):
+            for res in room_reservations:
+                if res.check_in <= day < res.check_out:
+                    return res
+            return None
+
+        while idx < total_days:
+            day = days[idx]
+            active = find_active(day)
+            if active:
+                span = 0
+                while (
+                    idx + span < total_days
+                    and active.check_in <= days[idx + span] < active.check_out
+                ):
+                    span += 1
+                end_date = days[idx + span - 1] + timedelta(days=1)
+                segments.append(
+                    {
+                        "kind": "reservation",
+                        "span": span,
+                        "reservation": active,
+                        "start_date": day,
+                        "end_date": end_date,
+                    }
+                )
+                idx += span
+            else:
+                span = 1
+                while idx + span < total_days:
+                    next_day = days[idx + span]
+                    if find_active(next_day):
+                        break
+                    span += 1
+                end_date = days[idx + span - 1] + timedelta(days=1)
+                segments.append(
+                    {
+                        "kind": "free",
+                        "span": span,
+                        "start_date": day,
+                        "end_date": end_date,
+                        "room": room,
+                    }
+                )
+                idx += span
+        return segments
+
     def _build_calendar(self, rooms, days, reservations):
         reservations_by_room = defaultdict(list)
         for res in reservations:
@@ -62,30 +127,8 @@ class DashboardView(StaffOnlyMixin, TemplateView):
 
         calendar = []
         for room in rooms:
-            row = []
-            room_reservations = reservations_by_room.get(room.id, [])
-            for current_day in days:
-                active = [
-                    r
-                    for r in room_reservations
-                    if r.check_in <= current_day < r.check_out
-                ]
-                if active:
-                    row.append(
-                        {
-                            "status": "occupied",
-                            "reservation": active[0],
-                            "day": current_day,
-                        }
-                    )
-                else:
-                    row.append(
-                        {
-                            "status": "free",
-                            "day": current_day,
-                        }
-                    )
-            calendar.append({"room": room, "cells": row})
+            segments = self._build_room_segments(room, days, reservations_by_room)
+            calendar.append({"room": room, "segments": segments})
         return calendar
 
     def get_context_data(self, **kwargs):
@@ -100,11 +143,14 @@ class DashboardView(StaffOnlyMixin, TemplateView):
             check_out__gt=month_start, check_in__lt=next_month
         ).select_related("customer", "room")
 
+        week_headers = self._build_week_headers(days)
+
         context.update(
             {
                 "month_start": month_start,
                 "month_end": month_end,
                 "calendar_days": days,
+                "week_headers": week_headers,
                 "room_calendar": self._build_calendar(rooms, days, reservations),
                 "reservation_form": reservation_form
                 or ReservationRequestForm(

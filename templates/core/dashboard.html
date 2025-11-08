@@ -47,6 +47,38 @@
         background: #b8f2e6 !important;
         border-color: #17a2b8;
     }
+    .calendar-slot {
+        min-height: 48px;
+        border: 1px solid #dee2e6;
+        padding: 0;
+    }
+    .calendar-slot.free-slot {
+        cursor: pointer;
+    }
+    .calendar-slot.selected {
+        outline: 2px solid #17a2b8;
+        outline-offset: -2px;
+    }
+    .reservation-cell {
+        background: #d4edda;
+        color: #0a3622;
+        cursor: pointer;
+    }
+    .reservation-cell.status-draft {
+        background: #fff3cd;
+        color: #3d2f00;
+    }
+    .reservation-label {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-align: center;
+        padding: 0.25rem;
+    }
     .reservation-hint {
         font-size: 0.9rem;
     }
@@ -86,7 +118,14 @@
     <table class="table table-bordered table-sm calendar-table">
         <thead>
             <tr>
-                <th class="room-label">Zimmer</th>
+                <th class="room-label" rowspan="2">Zimmer</th>
+                {% for header in week_headers %}
+                    <th colspan="{{ header.span }}" class="text-center small text-muted">
+                        KW {{ header.week }}
+                    </th>
+                {% endfor %}
+            </tr>
+            <tr>
                 {% for day in calendar_days %}
                     <th>
                         <div class="fw-semibold">{{ day|date:"d" }}</div>
@@ -102,20 +141,33 @@
                     <div class="fw-semibold">{{ row.room.number }}</div>
                     <small class="text-muted">{{ row.room.get_category_display }}</small>
                 </th>
-                {% for cell in row.cells %}
-                    <td class="calendar-cell {{ cell.status }}"
-                        data-room="{{ row.room.id }}"
-                        data-room-label="{{ row.room.number }}"
-                        data-date="{{ cell.day|date:'Y-m-d' }}"
-                        data-status="{{ cell.status }}"
-                        data-day-label="{{ cell.day|date:'d.m.' }}">
-                        {% if cell.status == "occupied" %}
-                            <span class="badge bg-danger w-100">belegt</span>
-                            <div class="small">{{ cell.reservation.customer.full_name }}</div>
-                        {% else %}
-                            <span class="text-muted">frei</span>
-                        {% endif %}
-                    </td>
+                {% for segment in row.segments %}
+                    {% if segment.kind == "reservation" %}
+                        <td colspan="{{ segment.span }}"
+                            class="calendar-slot reservation-cell status-{{ segment.reservation.status }}"
+                            data-reservation-id="{{ segment.reservation.id }}"
+                            data-room="{{ row.room.number }}"
+                            data-customer="{{ segment.reservation.customer.full_name }}"
+                            data-status="{{ segment.reservation.get_status_display }}"
+                            data-status-code="{{ segment.reservation.status }}"
+                            data-checkin="{{ segment.start_date|date:'Y-m-d' }}"
+                            data-checkout="{{ segment.end_date|date:'Y-m-d' }}"
+                            data-guests="{{ segment.reservation.guest_count }}"
+                            data-notes="{{ segment.reservation.notes|default:''|escape }}"
+                            data-invoice-url="{% url 'admin:core_invoice_add' %}?reservation={{ segment.reservation.id }}">
+                            <div class="reservation-label">
+                                {{ segment.reservation.customer.full_name }}
+                            </div>
+                        </td>
+                    {% else %}
+                        <td colspan="{{ segment.span }}"
+                            class="calendar-slot free-slot"
+                            data-room="{{ row.room.id }}"
+                            data-room-label="{{ row.room.number }}"
+                            data-start-date="{{ segment.start_date|date:'Y-m-d' }}"
+                            data-end-date="{{ segment.end_date|date:'Y-m-d' }}">
+                        </td>
+                    {% endif %}
                 {% endfor %}
             </tr>
             {% endfor %}
@@ -255,17 +307,46 @@
                 </div>
             </div>
         </div>
-        <div class="card shadow-sm">
+        <div class="card shadow-sm position-sticky top-0">
             <div class="card-header">Legende</div>
             <div class="card-body">
                 <p>
-                    <span class="badge bg-danger">belegt</span> = Reservierung vorhanden<br>
-                    <span class="badge text-bg-light border">frei</span> = Zimmer frei<br>
-                    Selektierte Tage werden grün hervorgehoben.
+                    <span class="badge bg-success">bestätigt</span> = Sichere Reservierung/Buchung<br>
+                    <span class="badge bg-warning text-dark">Anfrage</span> = Noch nicht bestätigt<br>
                 </p>
                 <p class="text-muted mb-0">
-                    Spätere Erweiterung: Direkt durch Ziehen/Mehrfachklick Reservierung starten.
+                    Freie Bereiche anklicken, um das Formular vorzufüllen. Klick auf Reservierungen öffnet Details.
                 </p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="reservationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reservierungsdetails</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Zimmer</dt>
+                    <dd class="col-sm-8" id="modalRoom"></dd>
+                    <dt class="col-sm-4">Gast</dt>
+                    <dd class="col-sm-8" id="modalCustomer"></dd>
+                    <dt class="col-sm-4">Zeitraum</dt>
+                    <dd class="col-sm-8" id="modalDates"></dd>
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8" id="modalStatus"></dd>
+                    <dt class="col-sm-4">Personen</dt>
+                    <dd class="col-sm-8" id="modalGuests"></dd>
+                    <dt class="col-sm-4">Notizen</dt>
+                    <dd class="col-sm-8" id="modalNotes"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <a href="#" class="btn btn-outline-primary" id="modalInvoiceBtn" target="_blank">Rechnung erstellen</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Schließen</button>
             </div>
         </div>
     </div>
@@ -275,7 +356,9 @@
     Dir fehlen Reservierungs-Berechtigungen (<code>core.can_manage_reservations</code>). Bitte Admin kontaktieren.
 </div>
 {% endif %}
+{% endblock %}
 
+{% block extra_scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     const form = document.getElementById("reservation-form");
@@ -283,75 +366,29 @@ document.addEventListener("DOMContentLoaded", function() {
         return;
     }
 
-    // Calendar selection
     const roomField = form.querySelector("[name='room']");
     const checkInField = form.querySelector("[name='check_in']");
     const checkOutField = form.querySelector("[name='check_out']");
     const selectionInfo = document.getElementById("selectionInfo");
-    let selection = { room: null, roomLabel: null, start: null, end: null, completed: false };
 
-    function clearHighlights() {
-        document.querySelectorAll(".calendar-cell.selected").forEach(cell => cell.classList.remove("selected"));
+    function highlightSlot(slot) {
+        document.querySelectorAll(".calendar-slot.selected").forEach(cell => cell.classList.remove("selected"));
+        if (slot) {
+            slot.classList.add("selected");
+        }
     }
 
-    function applySelectionHighlight() {
-        if (!selectionInfo || !selection.room || !selection.start || !selection.end) {
+    document.querySelectorAll(".free-slot").forEach(slot => {
+        slot.addEventListener("click", () => {
+            highlightSlot(slot);
+            roomField.value = slot.dataset.room;
+            checkInField.value = slot.dataset.startDate;
+            checkOutField.value = slot.dataset.endDate;
             if (selectionInfo) {
-                selectionInfo.classList.add("d-none");
-            }
-            return;
-        }
-        clearHighlights();
-        document.querySelectorAll(`.calendar-cell[data-room='${selection.room}']`).forEach(cell => {
-            const cellDate = cell.dataset.date;
-            if (cellDate >= selection.start && cellDate < selection.end) {
-                cell.classList.add("selected");
+                selectionInfo.classList.remove("d-none");
+                selectionInfo.textContent = `Ausgewählt: Zimmer ${slot.dataset.roomLabel} vom ${slot.dataset.startDate} bis ${slot.dataset.endDate}`;
             }
         });
-        const checkoutDisplay = new Date(selection.end);
-        checkoutDisplay.setDate(checkoutDisplay.getDate() - 1);
-        selectionInfo.classList.remove("d-none");
-        const checkoutText = checkoutDisplay.toISOString().slice(0, 10);
-        selectionInfo.textContent = `Ausgewählt: Zimmer ${selection.roomLabel} vom ${selection.start} bis ${checkoutText}`;
-    }
-
-    function updateFormFields() {
-        if (!selection.room) {
-            return;
-        }
-        roomField.value = selection.room;
-        checkInField.value = selection.start;
-        checkOutField.value = selection.end;
-    }
-
-    function setSelection(cell) {
-        if (cell.dataset.status !== "free") {
-            return;
-        }
-        const room = cell.dataset.room;
-        const roomLabel = cell.dataset.roomLabel;
-        const day = cell.dataset.date;
-        const nextDay = new Date(day);
-        nextDay.setDate(nextDay.getDate() + 1);
-        const nextDayIso = nextDay.toISOString().slice(0, 10);
-
-        if (!selection.room || selection.room !== room || selection.completed) {
-            selection = { room, roomLabel, start: day, end: nextDayIso, completed: false };
-            clearHighlights();
-        } else {
-            if (day < selection.start) {
-                selection.start = day;
-            } else {
-                selection.end = nextDayIso;
-            }
-            selection.completed = true;
-        }
-        applySelectionHighlight();
-        updateFormFields();
-    }
-
-    document.querySelectorAll(".calendar-cell").forEach(cell => {
-        cell.addEventListener("click", () => setSelection(cell));
     });
 
     // Customer selection
@@ -421,6 +458,35 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     updateCustomerSummary();
+
+    // Reservation modal
+    const modalElement = document.getElementById("reservationModal");
+    const modal = modalElement ? new bootstrap.Modal(modalElement) : null;
+    const modalRoom = document.getElementById("modalRoom");
+    const modalCustomer = document.getElementById("modalCustomer");
+    const modalDates = document.getElementById("modalDates");
+    const modalStatus = document.getElementById("modalStatus");
+    const modalGuests = document.getElementById("modalGuests");
+    const modalNotes = document.getElementById("modalNotes");
+    const modalInvoiceBtn = document.getElementById("modalInvoiceBtn");
+
+    document.querySelectorAll(".reservation-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+            if (!modal) {
+                return;
+            }
+            modalRoom.textContent = cell.dataset.room;
+            modalCustomer.textContent = cell.dataset.customer;
+            modalDates.textContent = `${cell.dataset.checkin} bis ${cell.dataset.checkout}`;
+            modalStatus.textContent = cell.dataset.status;
+            modalGuests.textContent = cell.dataset.guests;
+            modalNotes.textContent = cell.dataset.notes || "—";
+            if (modalInvoiceBtn) {
+                modalInvoiceBtn.href = cell.dataset.invoiceUrl || "#";
+            }
+            modal.show();
+        });
+    });
 });
 </script>
 {% endblock %}

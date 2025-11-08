@@ -27,7 +27,7 @@ class DashboardViewTests(TestCase):
             email="max@example.com",
             phone_number="+4912345",
         )
-        Reservation.objects.create(
+        self.reservation = Reservation.objects.create(
             customer=self.customer,
             room=self.room,
             check_in=date.today() + timedelta(days=1),
@@ -42,6 +42,17 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, "Max Mustermann")
         self.assertIn("room_calendar", response.context)
         self.assertGreater(len(response.context["calendar_days"]), 0)
+        self.assertIn("week_headers", response.context)
+        segments = response.context["room_calendar"][0]["segments"]
+        self.assertTrue(any(segment["kind"] == "reservation" for segment in segments))
+
+    def test_reservation_segment_span_matches_nights(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("core:dashboard"))
+        segments = response.context["room_calendar"][0]["segments"]
+        reservation_segment = next(seg for seg in segments if seg["kind"] == "reservation")
+        expected_span = (self.reservation.check_out - self.reservation.check_in).days
+        self.assertEqual(reservation_segment["span"], expected_span)
 
 
 class ReservationRequestFormTests(TestCase):
