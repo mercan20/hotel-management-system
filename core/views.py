@@ -1,6 +1,19 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, timedelta
+
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseRedirect
+from django.urls import reverse
+from django.utils import timezone
+from django.views import View
 from django.views.generic import TemplateView
+
+from .forms import ReservationRequestForm
+from .models import Reservation, Room
 
 
 class StaffOnlyMixin(LoginRequiredMixin):
@@ -23,3 +36,104 @@ class StaffPermissionRequiredMixin(StaffOnlyMixin, PermissionRequiredMixin):
 
 class DashboardView(StaffOnlyMixin, TemplateView):
     template_name = "core/dashboard.html"
+
+    def _resolve_month(self):
+        today = timezone.localdate()
+        month_str = self.request.GET.get("month")
+        if month_str:
+            try:
+                year, month = map(int, month_str.split("-"))
+                today = date(year, month, 1)
+            except ValueError:
+                pass
+        month_start = today.replace(day=1)
+        if month_start.month == 12:
+            next_month = month_start.replace(year=month_start.year + 1, month=1)
+        else:
+            next_month = month_start.replace(month=month_start.month + 1)
+        month_end = next_month - timedelta(days=1)
+        return month_start, month_end, next_month
+
+    def _build_calendar(self, rooms, days, reservations):
+        reservations_by_room = defaultdict(list)
+        for res in reservations:
+            reservations_by_room[res.room_id].append(res)
+
+        calendar = []
+        for room in rooms:
+            row = []
+            room_reservations = reservations_by_room.get(room.id, [])
+            for current_day in days:
+                active = [
+                    r
+                    for r in room_reservations
+                    if r.check_in <= current_day < r.check_out
+                ]
+                if active:
+                    row.append(
+                        {
+                            "status": "occupied",
+                            "reservation": active[0],
+                            "day": current_day,
+                        }
+                    )
+                else:
+                    row.append(
+                        {
+                            "status": "free",
+                            "day": current_day,
+                        }
+                    )
+            calendar.append({"room": room, "cells": row})
+        return calendar
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        month_start, month_end, next_month = self._resolve_month()
+        total_days = (month_end - month_start).days + 1
+        days = [month_start + timedelta(days=i) for i in range(total_days)]
+
+        rooms = Room.objects.order_by("number")
+        reservations = Reservation.objects.filter(
+            check_out__gt=month_start, check_in__lt=next_month
+        ).select_related("customer", "room")
+
+        context.update(
+            {
+                "month_start": month_start,
+                "month_end": month_end,
+                "calendar_days": days,
+                "room_calendar": self._build_calendar(rooms, days, reservations),
+                "reservation_form": ReservationRequestForm(
+                    initial={
+                        "check_in": self.request.GET.get("check_in"),
+                        "check_out": self.request.GET.get("check_out"),
+                        "room": self.request.GET.get("room"),
+                    }
+                ),
+                "prev_month": (month_start - timedelta(days=1)).replace(day=1),
+                "next_month": next_month,
+                "current_month_label": month_start.strftime("%B %Y"),
+            }
+        )
+        return context
+
+
+class ReservationCreateView(StaffPermissionRequiredMixin, View):
+    permission_required = "core.can_manage_reservations"
+
+    def post(self, request, *args, **kwargs):
+        form = ReservationRequestForm(request.POST)
+        if form.is_valid():
+            reservation = form.save(user=request.user)
+            messages.success(
+                request,
+                f"Reservierung für {reservation.customer} ({reservation.room}) gespeichert.",
+            )
+        else:
+            messages.error(
+                request,
+                "Reservierung konnte nicht angelegt werden. "
+                f"{form.errors.as_text()}",
+            )
+        return HttpResponseRedirect(reverse("core:dashboard"))

@@ -1,8 +1,299 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Dashboard{% endblock %}
+{% block extra_head %}
+<style>
+    .calendar-wrapper {
+        overflow-x: auto;
+    }
+    .calendar-table {
+        min-width: 900px;
+    }
+    .calendar-table th,
+    .calendar-table td {
+        text-align: center;
+        vertical-align: middle;
+        font-size: 0.85rem;
+        padding: 0.35rem;
+        border: 1px solid #dee2e6;
+    }
+    .calendar-table thead th {
+        position: sticky;
+        top: 0;
+        background: #f8f9fa;
+        z-index: 2;
+    }
+    .calendar-table th.room-label {
+        position: sticky;
+        left: 0;
+        background: #fff;
+        text-align: left;
+        z-index: 1;
+    }
+    .calendar-cell {
+        min-width: 42px;
+    }
+    .calendar-cell.free {
+        background: #fefefe;
+        cursor: pointer;
+    }
+    .calendar-cell.occupied {
+        background: #f5c6cb;
+    }
+    .calendar-cell.occupied .badge {
+        font-size: 0.65rem;
+    }
+    .calendar-cell.selected {
+        background: #b8f2e6 !important;
+        border-color: #17a2b8;
+    }
+    .reservation-hint {
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-    <h1 class="display-5">Hotelbuchungs-Dashboard</h1>
-    <p class="lead">Grundgerüst – Funktionen folgen in den nächsten Schritten.</p>
+<div class="mb-3">
+    <h1 class="h3">Zimmerbelegung</h1>
+    <p class="text-muted">Monatsübersicht für {{ current_month_label }}</p>
 </div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a class="btn btn-outline-secondary btn-sm" href="?month={{ prev_month|date:'Y-m' }}">
+        &laquo; {{ prev_month|date:"F Y" }}
+    </a>
+    <span class="fw-semibold">{{ month_start|date:"F Y" }}</span>
+    <a class="btn btn-outline-secondary btn-sm" href="?month={{ next_month|date:'Y-m' }}">
+        {{ next_month|date:"F Y" }} &raquo;
+    </a>
+</div>
+
+<div class="calendar-wrapper mb-4">
+    <table class="table table-bordered table-sm calendar-table">
+        <thead>
+            <tr>
+                <th class="room-label">Zimmer</th>
+                {% for day in calendar_days %}
+                    <th>
+                        <div class="fw-semibold">{{ day|date:"d" }}</div>
+                        <div class="text-muted">{{ day|date:"D" }}</div>
+                    </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in room_calendar %}
+            <tr>
+                <th class="room-label">
+                    <div class="fw-semibold">{{ row.room.number }}</div>
+                    <small class="text-muted">{{ row.room.get_category_display }}</small>
+                </th>
+                {% for cell in row.cells %}
+                    <td class="calendar-cell {{ cell.status }}"
+                        data-room="{{ row.room.id }}"
+                        data-room-label="{{ row.room.number }}"
+                        data-date="{{ cell.day|date:'Y-m-d' }}"
+                        data-status="{{ cell.status }}"
+                        data-day-label="{{ cell.day|date:'d.m.' }}">
+                        {% if cell.status == "occupied" %}
+                            <span class="badge bg-danger w-100">belegt</span>
+                            <div class="small">{{ cell.reservation.customer.full_name }}</div>
+                        {% else %}
+                            <span class="text-muted">frei</span>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if perms.core.can_manage_reservations %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Neue Reservierung</div>
+            <div class="card-body">
+                <p class="reservation-hint">
+                    Freie Tage anklicken, um Zeitraum und Zimmer vorzufüllen. Danach Formular ausfüllen bzw. Kunden auswählen.
+                </p>
+                <div class="alert alert-info d-none" id="selectionInfo"></div>
+                <form method="post" action="{% url 'core:reservation_create' %}" id="reservation-form">
+                    {% csrf_token %}
+                    {% if reservation_form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ reservation_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ reservation_form.room.id_for_label }}">Zimmer</label>
+                        {{ reservation_form.room }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ reservation_form.check_in.id_for_label }}">Anreise</label>
+                            {{ reservation_form.check_in }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ reservation_form.check_out.id_for_label }}">Abreise</label>
+                            {{ reservation_form.check_out }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Vorhandener Kunde</label>
+                        {{ reservation_form.customer }}
+                    </div>
+                    <div class="border rounded p-3 mb-3">
+                        <div class="form-text mb-2">Oder neuen Kunden anlegen:</div>
+                        <div class="mb-2">
+                            <label class="form-label">Name</label>
+                            {{ reservation_form.new_customer_name }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">E-Mail</label>
+                            {{ reservation_form.new_customer_email }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Telefon</label>
+                            {{ reservation_form.new_customer_phone }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Firma</label>
+                            {{ reservation_form.new_customer_company }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Adresse</label>
+                            {{ reservation_form.new_customer_address }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Personen</label>
+                        {{ reservation_form.guest_count }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notizen</label>
+                        {{ reservation_form.notes }}
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Reservierung speichern</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header">Legende</div>
+            <div class="card-body">
+                <p>
+                    <span class="badge bg-danger">belegt</span> = Reservierung vorhanden<br>
+                    <span class="badge text-bg-light border">frei</span> = Zimmer frei<br>
+                    Selektierte Tage werden grün hervorgehoben.
+                </p>
+                <p class="text-muted mb-0">
+                    Spätere Erweiterung: Direkt durch Ziehen/Mehrfachklick Reservierung starten.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    Dir fehlen Reservierungs-Berechtigungen (<code>core.can_manage_reservations</code>). Bitte Admin kontaktieren.
+</div>
+{% endif %}
+
+<script>
+(function() {
+    const cells = document.querySelectorAll(".calendar-cell");
+    const selectionInfo = document.getElementById("selectionInfo");
+    const form = document.getElementById("reservation-form");
+    if (!form) {
+        return;
+    }
+    const roomField = form.querySelector("[name='room']");
+    const checkInField = form.querySelector("[name='check_in']");
+    const checkOutField = form.querySelector("[name='check_out']");
+
+    let selection = { room: null, roomLabel: null, start: null, end: null, completed: false };
+
+    function clearHighlights() {
+        document.querySelectorAll(".calendar-cell.selected").forEach(cell => {
+            cell.classList.remove("selected");
+        });
+    }
+
+    function applySelectionHighlight() {
+        if (!selectionInfo) {
+            return;
+        }
+        if (!selection.room || !selection.start || !selection.end) {
+            selectionInfo.classList.add("d-none");
+            return;
+        }
+        clearHighlights();
+        document.querySelectorAll(`.calendar-cell[data-room='${selection.room}']`).forEach(cell => {
+            const cellDate = cell.dataset.date;
+            if (cellDate >= selection.start && cellDate < selection.end) {
+                cell.classList.add("selected");
+            }
+        });
+        const checkoutDisplay = new Date(selection.end);
+        checkoutDisplay.setDate(checkoutDisplay.getDate() - 1);
+        selectionInfo.classList.remove("d-none");
+        selectionInfo.textContent = `Ausgewählt: Zimmer ${selection.roomLabel} vom ${selection.start} bis ${checkoutDisplay.toISOString().slice(0, 10)}`;
+    }
+
+    function updateFormFields() {
+        if (!selection.room) {
+            return;
+        }
+        roomField.value = selection.room;
+        checkInField.value = selection.start;
+        checkOutField.value = selection.end;
+    }
+
+    function setSelection(cell) {
+        const status = cell.dataset.status;
+        if (status !== "free") {
+            return;
+        }
+        const room = cell.dataset.room;
+        const roomLabel = cell.dataset.roomLabel;
+        const day = cell.dataset.date;
+        const nextDay = new Date(day);
+        nextDay.setDate(nextDay.getDate() + 1);
+        const nextDayIso = nextDay.toISOString().slice(0, 10);
+
+        if (!selection.room || selection.room !== room || selection.completed) {
+            selection = {
+                room,
+                roomLabel,
+                start: day,
+                end: nextDayIso,
+                completed: false,
+            };
+            clearHighlights();
+        } else {
+            if (day < selection.start) {
+                selection.start = day;
+            } else {
+                selection.end = nextDayIso;
+            }
+            selection.completed = true;
+        }
+        applySelectionHighlight();
+        updateFormFields();
+    }
+
+    cells.forEach(cell => {
+        cell.addEventListener("click", () => setSelection(cell));
+    });
+})();
+</script>
 {% endblock %}
