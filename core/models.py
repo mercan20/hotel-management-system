@@ -33,6 +33,9 @@ class Room(models.Model):
 
     class Meta:
         ordering = ["number"]
+        permissions = (
+            ("can_manage_rooms", _("Kann Zimmer verwalten")),
+        )
 
     def __str__(self) -> str:
         return f"Zimmer {self.number}"
@@ -50,6 +53,9 @@ class Customer(models.Model):
 
     class Meta:
         ordering = ["full_name"]
+        permissions = (
+            ("can_manage_customers", _("Kann Kunden verwalten")),
+        )
 
     def __str__(self) -> str:
         return self.full_name
@@ -111,6 +117,9 @@ class Reservation(models.Model):
         indexes = [
             models.Index(fields=["room", "check_in", "check_out"]),
         ]
+        permissions = (
+            ("can_manage_reservations", _("Kann Reservierungen verwalten")),
+        )
 
     def __str__(self) -> str:
         return f"{self.customer} – {self.room} ({self.check_in} → {self.check_out})"
@@ -167,6 +176,9 @@ class Invoice(models.Model):
 
     class Meta:
         ordering = ["-issue_date", "number"]
+        permissions = (
+            ("can_manage_invoices", _("Kann Rechnungen verwalten")),
+        )
 
     def __str__(self) -> str:
         return f"Rechnung {self.number}"

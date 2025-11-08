@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-4">
+        <h1 class="h4 mb-3 text-center">Mitarbeiter-Login</h1>
+        {% if form.errors %}
+            <div class="alert alert-danger">Bitte Mitarbeiter-ID und Passwort pruefen.</div>
+        {% endif %}
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label" for="id_username">Mitarbeiter-ID</label>
+                <input type="text"
+                       name="username"
+                       autofocus
+                       required
+                       maxlength="150"
+                       class="form-control"
+                       id="id_username"
+                       value="{{ form.username.value|default:'' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="id_password">Passwort</label>
+                <input type="password"
+                       name="password"
+                       required
+                       class="form-control"
+                       id="id_password">
+            </div>
+            <div class="d-grid">
+                <button class="btn btn-primary" type="submit">Anmelden</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,12 +1,19 @@
+from django.contrib.auth import views as auth_views
 from django.urls import path
-from django.views.generic import TemplateView
+
+from .views import DashboardView
 
 app_name = "core"
 
 urlpatterns = [
     path(
-        "",
-        TemplateView.as_view(template_name="core/dashboard.html"),
-        name="dashboard",
+        "login/",
+        auth_views.LoginView.as_view(
+            template_name="registration/login.html",
+            redirect_authenticated_user=True,
+        ),
+        name="login",
     ),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("", DashboardView.as_view(), name="dashboard"),
 ]
