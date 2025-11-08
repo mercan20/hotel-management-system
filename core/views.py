@@ -108,12 +108,11 @@ class DashboardView(StaffOnlyMixin, TemplateView):
                         break
                     span += 1
                 end_date = days[idx + span - 1] + timedelta(days=1)
+                free_days = [days[idx + offset] for offset in range(span)]
                 segments.append(
                     {
                         "kind": "free",
-                        "span": span,
-                        "start_date": day,
-                        "end_date": end_date,
+                        "days": free_days,
                         "room": room,
                     }
                 )

@@ -52,10 +52,12 @@
         border: 1px solid #dee2e6;
         padding: 0;
     }
-    .calendar-slot.free-slot {
+    .calendar-slot.free-day {
         cursor: pointer;
+        background: #fff;
     }
-    .calendar-slot.selected {
+    .calendar-slot.selected,
+    .free-day.selected {
         outline: 2px solid #17a2b8;
         outline-offset: -2px;
     }
@@ -160,13 +162,13 @@
                             </div>
                         </td>
                     {% else %}
-                        <td colspan="{{ segment.span }}"
-                            class="calendar-slot free-slot"
-                            data-room="{{ row.room.id }}"
-                            data-room-label="{{ row.room.number }}"
-                            data-start-date="{{ segment.start_date|date:'Y-m-d' }}"
-                            data-end-date="{{ segment.end_date|date:'Y-m-d' }}">
-                        </td>
+                        {% for day in segment.days %}
+                            <td class="calendar-slot free-day"
+                                data-room="{{ row.room.id }}"
+                                data-room-label="{{ row.room.number }}"
+                                data-date="{{ day|date:'Y-m-d' }}">
+                            </td>
+                        {% endfor %}
                     {% endif %}
                 {% endfor %}
             </tr>
@@ -371,23 +373,66 @@ document.addEventListener("DOMContentLoaded", function() {
     const checkOutField = form.querySelector("[name='check_out']");
     const selectionInfo = document.getElementById("selectionInfo");
 
-    function highlightSlot(slot) {
-        document.querySelectorAll(".calendar-slot.selected").forEach(cell => cell.classList.remove("selected"));
-        if (slot) {
-            slot.classList.add("selected");
+    let selection = null;
+
+    function addOneDay(dateStr) {
+        const date = new Date(dateStr);
+        date.setDate(date.getDate() + 1);
+        return date.toISOString().slice(0, 10);
+    }
+
+    function highlightSelection() {
+        document.querySelectorAll(".free-day.selected").forEach(cell => cell.classList.remove("selected"));
+        if (!selection) {
+            if (selectionInfo) selectionInfo.classList.add("d-none");
+            return;
+        }
+        document.querySelectorAll(`.free-day[data-room='${selection.room}']`).forEach(cell => {
+            const current = cell.dataset.date;
+            if (current >= selection.start && current < selection.endExclusive) {
+                cell.classList.add("selected");
+            }
+        });
+        if (selectionInfo) {
+            selectionInfo.classList.remove("d-none");
+            const checkoutDisplay = new Date(selection.endExclusive);
+            checkoutDisplay.setDate(checkoutDisplay.getDate() - 1);
+            selectionInfo.textContent = `Ausgewählt: Zimmer ${selection.roomLabel} vom ${selection.start} bis ${checkoutDisplay.toISOString().slice(0, 10)}`;
         }
     }
 
-    document.querySelectorAll(".free-slot").forEach(slot => {
-        slot.addEventListener("click", () => {
-            highlightSlot(slot);
-            roomField.value = slot.dataset.room;
-            checkInField.value = slot.dataset.startDate;
-            checkOutField.value = slot.dataset.endDate;
-            if (selectionInfo) {
-                selectionInfo.classList.remove("d-none");
-                selectionInfo.textContent = `Ausgewählt: Zimmer ${slot.dataset.roomLabel} vom ${slot.dataset.startDate} bis ${slot.dataset.endDate}`;
+    function applySelectionToForm() {
+        if (!selection) return;
+        roomField.value = selection.room;
+        checkInField.value = selection.start;
+        checkOutField.value = selection.endExclusive;
+    }
+
+    document.querySelectorAll(".free-day").forEach(cell => {
+        cell.addEventListener("click", () => {
+            const room = cell.dataset.room;
+            const roomLabel = cell.dataset.roomLabel;
+            const day = cell.dataset.date;
+            const nextDay = addOneDay(day);
+
+            if (!selection || selection.room !== room || selection.completed) {
+                selection = {
+                    room,
+                    roomLabel,
+                    start: day,
+                    endExclusive: nextDay,
+                    completed: false,
+                };
+            } else {
+                if (day < selection.start) {
+                    selection.start = day;
+                } else {
+                    selection.endExclusive = nextDay;
+                }
+                selection.completed = true;
             }
+            highlightSelection();
+            applySelectionToForm();
         });
     });
 
