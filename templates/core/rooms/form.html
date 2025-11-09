@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Zimmer verwalten{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h1 class="h3">{% if object %}Zimmer bearbeiten{% else %}Neues Zimmer{% endif %}</h1>
+</div>
+<form method="post" class="card shadow-sm">
+    {% csrf_token %}
+    <div class="card-body">
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+    <div class="card-footer d-flex justify-content-between">
+        <a class="btn btn-outline-secondary" href="{% url 'core:rooms_list' %}">Abbrechen</a>
+        <button class="btn btn-primary" type="submit">Speichern</button>
+    </div>
+</form>
+{% endblock %}

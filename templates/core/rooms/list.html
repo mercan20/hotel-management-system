@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Zimmer{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Zimmer</h1>
+        <small class="text-muted">Verwalte Zimmer und Kategorien.</small>
+    </div>
+    <a class="btn btn-primary" href="{% url 'core:rooms_create' %}">Neues Zimmer</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+    <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Suche nach Nummer, Kategorie oder Beschreibung"
+               name="q" value="{{ search_query }}">
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit">Filtern</button>
+    </div>
+</form>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Nummer</th>
+                <th>Kategorie</th>
+                <th>Status</th>
+                <th>Preis / Nacht</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for room in rooms %}
+                <tr>
+                    <td>{{ room.number }}</td>
+                    <td>{{ room.get_category_display }}</td>
+                    <td>{{ room.get_status_display }}</td>
+                    <td>{{ room.price_per_night }} €</td>
+                    <td class="text-end">
+                        <a href="{% url 'core:rooms_edit' room.pk %}" class="btn btn-sm btn-outline-secondary">Bearbeiten</a>
+                        <a href="{% url 'core:rooms_delete' room.pk %}" class="btn btn-sm btn-outline-danger">Löschen</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted">Keine Zimmer gefunden.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

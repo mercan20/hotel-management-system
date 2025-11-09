@@ -1,7 +1,22 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from .views import DashboardView, ReservationCreateView
+from .views import (
+    CustomerCreateView,
+    CustomerDeleteView,
+    CustomerListView,
+    CustomerUpdateView,
+    DashboardView,
+    ReservationCreateView,
+    ReservationCreateViewCRUD,
+    ReservationDeleteView,
+    ReservationListView,
+    ReservationUpdateView,
+    RoomCreateView,
+    RoomDeleteView,
+    RoomListView,
+    RoomUpdateView,
+)
 
 app_name = "core"
 
@@ -17,4 +32,16 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("", DashboardView.as_view(), name="dashboard"),
     path("reservations/create/", ReservationCreateView.as_view(), name="reservation_create"),
+    path("rooms/", RoomListView.as_view(), name="rooms_list"),
+    path("rooms/create/", RoomCreateView.as_view(), name="rooms_create"),
+    path("rooms/<int:pk>/edit/", RoomUpdateView.as_view(), name="rooms_edit"),
+    path("rooms/<int:pk>/delete/", RoomDeleteView.as_view(), name="rooms_delete"),
+    path("customers/", CustomerListView.as_view(), name="customers_list"),
+    path("customers/create/", CustomerCreateView.as_view(), name="customers_create"),
+    path("customers/<int:pk>/edit/", CustomerUpdateView.as_view(), name="customers_edit"),
+    path("customers/<int:pk>/delete/", CustomerDeleteView.as_view(), name="customers_delete"),
+    path("manage/reservations/", ReservationListView.as_view(), name="reservations_list"),
+    path("manage/reservations/create/", ReservationCreateViewCRUD.as_view(), name="reservations_create"),
+    path("manage/reservations/<int:pk>/edit/", ReservationUpdateView.as_view(), name="reservations_edit"),
+    path("manage/reservations/<int:pk>/delete/", ReservationDeleteView.as_view(), name="reservations_delete"),
 ]

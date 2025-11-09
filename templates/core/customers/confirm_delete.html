@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Kunde löschen{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h1 class="h4">Kunde löschen</h1>
+        <p>Möchtest du <strong>{{ object }}</strong> wirklich entfernen?</p>
+    </div>
+    <div class="card-footer d-flex justify-content-between">
+        <a class="btn btn-outline-secondary" href="{% url 'core:customers_list' %}">Abbrechen</a>
+        <form method="post">
+            {% csrf_token %}
+            <button class="btn btn-danger" type="submit">Löschen</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

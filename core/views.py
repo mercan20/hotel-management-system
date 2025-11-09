@@ -6,14 +6,26 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
-from django.views.generic import TemplateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    ListView,
+    TemplateView,
+    UpdateView,
+)
 
-from .forms import ReservationRequestForm
+from .forms import (
+    CustomerForm,
+    ReservationManageForm,
+    ReservationRequestForm,
+    RoomForm,
+)
 from .models import Customer, Reservation, Room
 
 
@@ -198,3 +210,140 @@ class ReservationCreateView(StaffPermissionRequiredMixin, View):
         dashboard.request = request
         context = dashboard.get_context_data(reservation_form=form)
         return render(request, dashboard.template_name, context, status=400)
+
+
+class SearchableListMixin:
+    search_fields: tuple[str, ...] = ()
+
+    def get_search_query(self):
+        return self.request.GET.get("q", "").strip()
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        query = self.get_search_query()
+        if query and self.search_fields:
+            conditions = Q()
+            for field in self.search_fields:
+                conditions |= Q(**{f"{field}__icontains": query})
+            queryset = queryset.filter(conditions)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["search_query"] = self.get_search_query()
+        return context
+
+
+class RoomListView(
+    StaffPermissionRequiredMixin, SearchableListMixin, ListView
+):
+    permission_required = "core.can_manage_rooms"
+    template_name = "core/rooms/list.html"
+    context_object_name = "rooms"
+    model = Room
+    search_fields = ("number", "category", "description")
+
+
+class RoomCreateView(StaffPermissionRequiredMixin, CreateView):
+    permission_required = "core.can_manage_rooms"
+    template_name = "core/rooms/form.html"
+    form_class = RoomForm
+    success_url = reverse_lazy("core:rooms_list")
+
+
+class RoomUpdateView(StaffPermissionRequiredMixin, UpdateView):
+    permission_required = "core.can_manage_rooms"
+    template_name = "core/rooms/form.html"
+    form_class = RoomForm
+    model = Room
+    success_url = reverse_lazy("core:rooms_list")
+
+
+class RoomDeleteView(StaffPermissionRequiredMixin, DeleteView):
+    permission_required = "core.can_manage_rooms"
+    template_name = "core/rooms/confirm_delete.html"
+    model = Room
+    success_url = reverse_lazy("core:rooms_list")
+
+
+class CustomerListView(
+    StaffPermissionRequiredMixin, SearchableListMixin, ListView
+):
+    permission_required = "core.can_manage_customers"
+    template_name = "core/customers/list.html"
+    context_object_name = "customers"
+    model = Customer
+    search_fields = ("full_name", "company", "email", "phone_number")
+
+
+class CustomerCreateView(StaffPermissionRequiredMixin, CreateView):
+    permission_required = "core.can_manage_customers"
+    template_name = "core/customers/form.html"
+    form_class = CustomerForm
+    success_url = reverse_lazy("core:customers_list")
+
+
+class CustomerUpdateView(StaffPermissionRequiredMixin, UpdateView):
+    permission_required = "core.can_manage_customers"
+    template_name = "core/customers/form.html"
+    form_class = CustomerForm
+    model = Customer
+    success_url = reverse_lazy("core:customers_list")
+
+
+class CustomerDeleteView(StaffPermissionRequiredMixin, DeleteView):
+    permission_required = "core.can_manage_customers"
+    template_name = "core/customers/confirm_delete.html"
+    model = Customer
+    success_url = reverse_lazy("core:customers_list")
+
+
+class ReservationListView(
+    StaffPermissionRequiredMixin, SearchableListMixin, ListView
+):
+    permission_required = "core.can_manage_reservations"
+    template_name = "core/reservations/list.html"
+    context_object_name = "reservations"
+    model = Reservation
+    search_fields = (
+        "customer__full_name",
+        "room__number",
+        "notes",
+    )
+    paginate_by = 25
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        status = self.request.GET.get("status")
+        if status:
+            queryset = queryset.filter(status=status)
+        return queryset.select_related("customer", "room")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["status_filter"] = self.request.GET.get("status", "")
+        context["status_choices"] = Reservation.Status.choices
+        return context
+
+
+class ReservationCreateViewCRUD(StaffPermissionRequiredMixin, CreateView):
+    permission_required = "core.can_manage_reservations"
+    template_name = "core/reservations/form.html"
+    form_class = ReservationManageForm
+    success_url = reverse_lazy("core:reservations_list")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+
+class ReservationUpdateView(ReservationCreateViewCRUD, UpdateView):
+    model = Reservation
+
+
+class ReservationDeleteView(StaffPermissionRequiredMixin, DeleteView):
+    permission_required = "core.can_manage_reservations"
+    template_name = "core/reservations/confirm_delete.html"
+    model = Reservation
+    success_url = reverse_lazy("core:reservations_list")

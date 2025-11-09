@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Kunden{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Kunden</h1>
+        <small class="text-muted">Kundenkartei verwalten.</small>
+    </div>
+    <a class="btn btn-primary" href="{% url 'core:customers_create' %}">Neuer Kunde</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+    <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Suche nach Name, Firma, E-Mail, Telefon"
+               name="q" value="{{ search_query }}">
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit">Filtern</button>
+    </div>
+</form>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Firma</th>
+                <th>E-Mail</th>
+                <th>Telefon</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for customer in customers %}
+                <tr>
+                    <td>{{ customer.full_name }}</td>
+                    <td>{{ customer.company|default:"-" }}</td>
+                    <td>{{ customer.email|default:"-" }}</td>
+                    <td>{{ customer.phone_number }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'core:customers_edit' customer.pk %}" class="btn btn-sm btn-outline-secondary">Bearbeiten</a>
+                        <a href="{% url 'core:customers_delete' customer.pk %}" class="btn btn-sm btn-outline-danger">Löschen</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted">Keine Kunden gefunden.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

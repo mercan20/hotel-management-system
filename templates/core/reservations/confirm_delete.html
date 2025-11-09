@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Reservierung löschen{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h1 class="h4">Reservierung löschen</h1>
+        <p>
+            Soll die Reservierung von <strong>{{ object.customer.full_name }}</strong>
+            für <strong>{{ object.room }}</strong> vom
+            <strong>{{ object.check_in }}</strong> bis <strong>{{ object.check_out }}</strong> entfernt werden?
+        </p>
+    </div>
+    <div class="card-footer d-flex justify-content-between">
+        <a class="btn btn-outline-secondary" href="{% url 'core:reservations_list' %}">Abbrechen</a>
+        <form method="post">
+            {% csrf_token %}
+            <button class="btn btn-danger" type="submit">Löschen</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

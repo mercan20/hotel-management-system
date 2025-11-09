@@ -152,3 +152,88 @@ class ReservationRequestForm(forms.Form):
             updated_by=user,
         )
         return reservation
+
+
+class RoomForm(forms.ModelForm):
+    class Meta:
+        model = Room
+        fields = [
+            "number",
+            "category",
+            "floor",
+            "price_per_night",
+            "status",
+            "description",
+        ]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
+            "floor": forms.TextInput(attrs={"class": "form-control"}),
+            "price_per_night": forms.NumberInput(attrs={"class": "form-control"}),
+            "number": forms.TextInput(attrs={"class": "form-control"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "category": forms.Select(attrs={"class": "form-select"}),
+        }
+
+
+class CustomerForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = [
+            "full_name",
+            "company",
+            "email",
+            "phone_number",
+            "address",
+            "notes",
+        ]
+        widgets = {
+            "address": forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
+            "notes": forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
+            "full_name": forms.TextInput(attrs={"class": "form-control"}),
+            "company": forms.TextInput(attrs={"class": "form-control"}),
+            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "phone_number": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+
+class ReservationManageForm(forms.ModelForm):
+    class Meta:
+        model = Reservation
+        fields = [
+            "customer",
+            "room",
+            "check_in",
+            "check_out",
+            "guest_count",
+            "status",
+            "notes",
+        ]
+        widgets = {
+            "check_in": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "check_out": forms.DateInput(
+                attrs={"type": "date", "class": "form-control"}
+            ),
+            "notes": forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+            "guest_count": forms.NumberInput(attrs={"class": "form-control"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "customer": forms.Select(attrs={"class": "form-select"}),
+            "room": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop("user", None)
+        super().__init__(*args, **kwargs)
+        self.fields["customer"].queryset = Customer.objects.order_by("full_name")
+        self.fields["room"].queryset = Room.objects.filter(
+            status=Room.Status.ACTIVE
+        ).order_by("number")
+
+    def save(self, commit=True):
+        instance: Reservation = super().save(commit=False)
+        if self.user and not instance.pk:
+            instance.created_by = self.user
+        if self.user:
+            instance.updated_by = self.user
+        if commit:
+            instance.save()
+        return instance
