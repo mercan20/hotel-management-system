@@ -207,7 +207,8 @@
                             data-checkout="{{ segment.end_date|date:'Y-m-d' }}"
                             data-guests="{{ segment.reservation.guest_count }}"
                             data-notes="{{ segment.reservation.notes|default:''|escape }}"
-                            data-invoice-url="{% url 'admin:core_invoice_add' %}?reservation={{ segment.reservation.id }}">
+                            data-invoice-url="{% url 'admin:core_invoice_add' %}?reservation={{ segment.reservation.id }}"
+                            data-edit-url="{% url 'core:reservations_edit' segment.reservation.id %}">
                             <div class="reservation-label">
                                 {{ segment.reservation.customer.full_name }}
                             </div>
@@ -398,6 +399,9 @@
                 </dl>
             </div>
             <div class="modal-footer">
+                {% if perms.core.can_manage_reservations %}
+                <a href="#" class="btn btn-success" id="modalCheckinBtn">Check-in</a>
+                {% endif %}
                 <a href="#" class="btn btn-outline-primary" id="modalInvoiceBtn" target="_blank">Rechnung erstellen</a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Schließen</button>
             </div>
@@ -565,6 +569,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const modalGuests = document.getElementById("modalGuests");
     const modalNotes = document.getElementById("modalNotes");
     const modalInvoiceBtn = document.getElementById("modalInvoiceBtn");
+    const modalCheckinBtn = document.getElementById("modalCheckinBtn");
 
     document.querySelectorAll(".reservation-cell").forEach(cell => {
         cell.addEventListener("click", () => {
@@ -579,6 +584,9 @@ document.addEventListener("DOMContentLoaded", function() {
             modalNotes.textContent = cell.dataset.notes || "—";
             if (modalInvoiceBtn) {
                 modalInvoiceBtn.href = cell.dataset.invoiceUrl || "#";
+            }
+            if (modalCheckinBtn) {
+                modalCheckinBtn.href = `${cell.dataset.editUrl}?set_status=checked_in`;
             }
             modal.show();
         });

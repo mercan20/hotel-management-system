@@ -84,3 +84,10 @@ class CrudViewsTests(TestCase):
         self.assertRedirects(response, reverse("core:reservations_list"))
         self.reservation.refresh_from_db()
         self.assertEqual(self.reservation.guest_count, 2)
+
+    def test_reservation_edit_prefills_checked_in(self):
+        url = f"{reverse('core:reservations_edit', args=[self.reservation.pk])}?set_status=checked_in"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertEqual(form.instance.status, Reservation.Status.CHECKED_IN)
