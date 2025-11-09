@@ -54,6 +54,7 @@ class ReservationRequestForm(forms.Form):
     customer_email = forms.EmailField(
         label="E-Mail",
         widget=forms.EmailInput(attrs={"class": "form-control form-control-sm"}),
+        required=False,
     )
     customer_phone = forms.CharField(
         label="Telefon",
@@ -91,11 +92,10 @@ class ReservationRequestForm(forms.Form):
             raise forms.ValidationError("Vergangene Tage können nicht gebucht werden.")
 
         customer_name = data.get("customer_name")
-        customer_email = data.get("customer_email")
         customer_phone = data.get("customer_phone")
-        if not all([customer_name, customer_email, customer_phone]):
+        if not customer_name or not customer_phone:
             raise forms.ValidationError(
-                "Name, E-Mail und Telefonnummer sind Pflichtfelder für Kunden."
+                "Name und Telefonnummer sind Pflichtfelder für Kunden."
             )
         customer_id = data.get("customer_id")
         if customer_id:

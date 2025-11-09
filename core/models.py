@@ -44,7 +44,7 @@ class Room(models.Model):
 class Customer(models.Model):
     full_name = models.CharField(max_length=255)
     company = models.CharField(max_length=255, blank=True)
-    email = models.EmailField()
+    email = models.EmailField(blank=True)
     phone_number = models.CharField(max_length=50)
     address = models.TextField(blank=True)
     notes = models.TextField(blank=True)
