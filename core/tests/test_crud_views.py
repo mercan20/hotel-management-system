@@ -90,4 +90,4 @@ class CrudViewsTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         form = response.context["form"]
-        self.assertEqual(form.instance.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(form.initial.get("status"), Reservation.Status.CHECKED_IN)

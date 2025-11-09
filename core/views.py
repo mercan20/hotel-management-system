@@ -341,14 +341,13 @@ class ReservationCreateViewCRUD(StaffPermissionRequiredMixin, CreateView):
 class ReservationUpdateView(ReservationCreateViewCRUD, UpdateView):
     model = Reservation
 
-    def get(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        requested_status = request.GET.get("set_status")
+    def get_initial(self):
+        initial = super().get_initial()
+        requested_status = self.request.GET.get("set_status")
         valid_statuses = {choice[0] for choice in Reservation.Status.choices}
         if requested_status in valid_statuses:
-            self.object.status = requested_status
-        form = self.get_form()
-        return self.render_to_response(self.get_context_data(form=form))
+            initial["status"] = requested_status
+        return initial
 
 
 class ReservationDeleteView(StaffPermissionRequiredMixin, DeleteView):
