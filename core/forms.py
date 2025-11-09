@@ -209,9 +209,13 @@ class ReservationManageForm(forms.ModelForm):
             "notes",
         ]
         widgets = {
-            "check_in": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "check_in": forms.DateInput(
+                format="%Y-%m-%d",
+                attrs={"type": "date", "class": "form-control"},
+            ),
             "check_out": forms.DateInput(
-                attrs={"type": "date", "class": "form-control"}
+                format="%Y-%m-%d",
+                attrs={"type": "date", "class": "form-control"},
             ),
             "notes": forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
             "guest_count": forms.NumberInput(attrs={"class": "form-control"}),
@@ -227,6 +231,9 @@ class ReservationManageForm(forms.ModelForm):
         self.fields["room"].queryset = Room.objects.filter(
             status=Room.Status.ACTIVE
         ).order_by("number")
+        iso_formats = ["%Y-%m-%d"]
+        self.fields["check_in"].input_formats = iso_formats
+        self.fields["check_out"].input_formats = iso_formats
 
     def save(self, commit=True):
         instance: Reservation = super().save(commit=False)
