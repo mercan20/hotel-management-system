@@ -29,6 +29,9 @@
                 {% if perms.core.can_manage_reservations %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'core:reservations_list' %}">Reservierungen</a></li>
                 {% endif %}
+                {% if perms.core.can_manage_invoices %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'core:invoice_list' %}">Rechnungen</a></li>
+                {% endif %}
             </ul>
             {% endif %}
             <div class="d-flex ms-auto">

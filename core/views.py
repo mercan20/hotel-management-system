@@ -7,8 +7,8 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import HttpResponseRedirect
-from django.shortcuts import render
+from django.http import HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
@@ -26,7 +26,11 @@ from .forms import (
     ReservationRequestForm,
     RoomForm,
 )
-from .models import Customer, Reservation, Room
+from .models import Customer, Invoice, Reservation, Room
+from .services.invoices import (
+    create_invoice_for_reservation,
+    generate_invoice_pdf,
+)
 
 
 class StaffOnlyMixin(LoginRequiredMixin):
@@ -102,6 +106,10 @@ class DashboardView(StaffOnlyMixin, TemplateView):
                 ):
                     span += 1
                 end_date = days[idx + span - 1] + timedelta(days=1)
+                try:
+                    invoice_obj = active.invoice
+                except Invoice.DoesNotExist:
+                    invoice_obj = None
                 segments.append(
                     {
                         "kind": "reservation",
@@ -109,6 +117,7 @@ class DashboardView(StaffOnlyMixin, TemplateView):
                         "reservation": active,
                         "start_date": day,
                         "end_date": end_date,
+                        "invoice": invoice_obj,
                     }
                 )
                 idx += span
@@ -159,9 +168,12 @@ class DashboardView(StaffOnlyMixin, TemplateView):
         days = [month_start + timedelta(days=i) for i in range(total_days)]
 
         rooms = Room.objects.order_by("number")
-        reservations = Reservation.objects.filter(
-            check_out__gt=month_start, check_in__lt=next_month
-        ).select_related("customer", "room")
+        reservations = (
+            Reservation.objects.filter(
+                check_out__gt=month_start, check_in__lt=next_month
+            )
+            .select_related("customer", "room", "invoice")
+        )
         total_rooms = rooms.count()
 
         week_headers = self._build_week_headers(days)
@@ -317,7 +329,7 @@ class ReservationListView(
         status = self.request.GET.get("status")
         if status:
             queryset = queryset.filter(status=status)
-        return queryset.select_related("customer", "room")
+        return queryset.select_related("customer", "room", "invoice")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -355,3 +367,91 @@ class ReservationDeleteView(StaffPermissionRequiredMixin, DeleteView):
     template_name = "core/reservations/confirm_delete.html"
     model = Reservation
     success_url = reverse_lazy("core:reservations_list")
+
+
+class InvoiceListView(
+    StaffPermissionRequiredMixin, SearchableListMixin, ListView
+):
+    permission_required = "core.can_manage_invoices"
+    template_name = "core/invoices/list.html"
+    context_object_name = "invoices"
+    model = Invoice
+    search_fields = (
+        "number",
+        "reservation__customer__full_name",
+        "reservation__room__number",
+    )
+
+    def get_queryset(self):
+        queryset = (
+            super()
+            .get_queryset()
+            .select_related("reservation__customer", "reservation__room")
+        )
+        status = self.request.GET.get("status")
+        if status:
+            queryset = queryset.filter(status=status)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["status_choices"] = Invoice.Status.choices
+        context["status_filter"] = self.request.GET.get("status", "")
+        return context
+
+
+class InvoiceDetailView(StaffPermissionRequiredMixin, TemplateView):
+    permission_required = "core.can_manage_invoices"
+    template_name = "core/invoices/detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        invoice = get_object_or_404(
+            Invoice.objects.select_related(
+                "reservation__customer", "reservation__room"
+            ).prefetch_related("items"),
+            pk=self.kwargs["pk"],
+        )
+        context["invoice"] = invoice
+        return context
+
+
+class InvoiceGenerateView(StaffPermissionRequiredMixin, View):
+    permission_required = "core.can_manage_invoices"
+
+    def get(self, request, *args, **kwargs):
+        reservation = get_object_or_404(
+            Reservation.objects.select_related("room", "customer"),
+            pk=kwargs["pk"],
+        )
+        invoice, created = create_invoice_for_reservation(reservation)
+        if created:
+            messages.success(
+                request, f"Rechnung {invoice.number} wurde erzeugt."
+            )
+        else:
+            messages.info(
+                request, f"Rechnung {invoice.number} existiert bereits."
+            )
+        return HttpResponseRedirect(reverse("core:invoice_detail", args=[invoice.pk]))
+
+
+class InvoicePDFView(StaffPermissionRequiredMixin, View):
+    permission_required = "core.can_manage_invoices"
+
+    def get(self, request, *args, **kwargs):
+        invoice = get_object_or_404(
+            Invoice.objects.select_related(
+                "reservation__customer", "reservation__room"
+            ).prefetch_related("items"),
+            pk=kwargs["pk"],
+        )
+        pdf_path = generate_invoice_pdf(
+            invoice, base_url=request.build_absolute_uri("/")
+        )
+        with open(pdf_path, "rb") as pdf_file:
+            response = HttpResponse(pdf_file.read(), content_type="application/pdf")
+            response[
+                "Content-Disposition"
+            ] = f'inline; filename="invoice-{invoice.number}.pdf"'
+            return response

@@ -36,6 +36,7 @@
                 <th>Zeitraum</th>
                 <th>Status</th>
                 <th>Personen</th>
+                <th>Rechnung</th>
                 <th></th>
             </tr>
         </thead>
@@ -47,6 +48,15 @@
                     <td>{{ reservation.check_in }} – {{ reservation.check_out }}</td>
                     <td>{{ reservation.get_status_display }}</td>
                     <td>{{ reservation.guest_count }}</td>
+                    <td>
+                        {% with invoice=reservation.invoice_or_none %}
+                            {% if invoice %}
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'core:invoice_detail' invoice.pk %}">Ansehen</a>
+                            {% else %}
+                                <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:invoice_generate' reservation.pk %}">Erstellen</a>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
                     <td class="text-end">
                         <a href="{% url 'core:reservations_edit' reservation.pk %}" class="btn btn-sm btn-outline-secondary">Bearbeiten</a>
                         <a href="{% url 'core:reservations_delete' reservation.pk %}" class="btn btn-sm btn-outline-danger">Löschen</a>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: 'DejaVu Sans', sans-serif; margin: 2cm; font-size: 12px; }
+        h1 { margin-bottom: 0.2cm; }
+        .meta { margin-bottom: 1cm; }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.5cm; }
+        th, td { border: 1px solid #ccc; padding: 6px; }
+        th { background: #f2f2f2; }
+        tfoot td { font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Rechnung {{ invoice.number }}</h1>
+    <div class="meta">
+        <p>
+            <strong>Hotel</strong><br>
+            Musterhotel GmbH<br>
+            Hotelstraße 1<br>
+            12345 Stadt
+        </p>
+        <p>
+            <strong>Kunde</strong><br>
+            {{ invoice.reservation.customer.full_name }}<br>
+            {{ invoice.reservation.customer.address|linebreaksbr }}
+        </p>
+        <p>
+            Ausgestellt am: {{ invoice.issue_date }}<br>
+            Fällig am: {{ invoice.due_date }}
+        </p>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Position</th>
+                <th>Menge</th>
+                <th>Einzelpreis</th>
+                <th>Netto</th>
+                <th>Steuer</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in invoice.items.all %}
+            <tr>
+                <td>{{ item.description }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.unit_price }} {{ invoice.currency }}</td>
+                <td>{{ item.net_amount }} {{ invoice.currency }}</td>
+                <td>{{ item.tax_amount }} {{ invoice.currency }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3"></td>
+                <td>Netto</td>
+                <td>{{ invoice.net_amount }} {{ invoice.currency }}</td>
+            </tr>
+            <tr>
+                <td colspan="3"></td>
+                <td>Steuer</td>
+                <td>{{ invoice.tax_amount }} {{ invoice.currency }}</td>
+            </tr>
+            <tr>
+                <td colspan="3"></td>
+                <td>Gesamt</td>
+                <td>{{ invoice.gross_amount }} {{ invoice.currency }}</td>
+            </tr>
+        </tfoot>
+    </table>
+</body>
+</html>

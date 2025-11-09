@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Rechnungen{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Rechnungen</h1>
+        <small class="text-muted">Überblick über alle erzeugten Rechnungen.</small>
+    </div>
+</div>
+<form class="row g-2 mb-3" method="get">
+    <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Suche nach Nummer, Gast, Zimmer"
+               name="q" value="{{ search_query }}">
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select">
+            <option value="">Alle Status</option>
+            {% for value,label in status_choices %}
+            <option value="{{ value }}" {% if value == status_filter %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit">Filtern</button>
+    </div>
+</form>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Rechnungsnummer</th>
+                <th>Gast</th>
+                <th>Zimmer</th>
+                <th>Betrag</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for invoice in invoices %}
+            <tr>
+                <td>{{ invoice.number }}</td>
+                <td>{{ invoice.reservation.customer.full_name }}</td>
+                <td>{{ invoice.reservation.room.number }}</td>
+                <td>{{ invoice.gross_amount }} {{ invoice.currency }}</td>
+                <td>{{ invoice.get_status_display }}</td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'core:invoice_detail' invoice.pk %}">Details</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:invoice_pdf' invoice.pk %}" target="_blank">PDF</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted">Noch keine Rechnungen vorhanden.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

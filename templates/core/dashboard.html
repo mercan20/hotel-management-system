@@ -207,7 +207,8 @@
                             data-checkout="{{ segment.end_date|date:'Y-m-d' }}"
                             data-guests="{{ segment.reservation.guest_count }}"
                             data-notes="{{ segment.reservation.notes|default:''|escape }}"
-                            data-invoice-url="{% url 'admin:core_invoice_add' %}?reservation={{ segment.reservation.id }}"
+                            data-invoice-url="{% if segment.invoice %}{% url 'core:invoice_detail' segment.invoice.pk %}{% endif %}"
+                            data-invoice-generate-url="{% url 'core:invoice_generate' segment.reservation.id %}"
                             data-edit-url="{% url 'core:reservations_edit' segment.reservation.id %}">
                             <div class="reservation-label">
                                 {{ segment.reservation.customer.full_name }}
@@ -402,7 +403,7 @@
                 {% if perms.core.can_manage_reservations %}
                 <a href="#" class="btn btn-success" id="modalCheckinBtn">Check-in</a>
                 {% endif %}
-                <a href="#" class="btn btn-outline-primary" id="modalInvoiceBtn" target="_blank">Rechnung erstellen</a>
+                <a href="#" class="btn btn-outline-primary" id="modalInvoiceBtn">Rechnung</a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Schließen</button>
             </div>
         </div>
@@ -583,7 +584,17 @@ document.addEventListener("DOMContentLoaded", function() {
             modalGuests.textContent = cell.dataset.guests;
             modalNotes.textContent = cell.dataset.notes || "—";
             if (modalInvoiceBtn) {
-                modalInvoiceBtn.href = cell.dataset.invoiceUrl || "#";
+                const invoiceUrl = cell.dataset.invoiceUrl;
+                const generateUrl = cell.dataset.invoiceGenerateUrl;
+                if (invoiceUrl) {
+                    modalInvoiceBtn.textContent = "Rechnung ansehen";
+                    modalInvoiceBtn.href = invoiceUrl;
+                    modalInvoiceBtn.target = "_self";
+                } else {
+                    modalInvoiceBtn.textContent = "Rechnung erstellen";
+                    modalInvoiceBtn.href = generateUrl;
+                    modalInvoiceBtn.target = "_self";
+                }
             }
             if (modalCheckinBtn) {
                 modalCheckinBtn.href = `${cell.dataset.editUrl}?set_status=checked_in`;

@@ -147,6 +147,12 @@ class Reservation(models.Model):
                 _("Das Zimmer ist im gewählten Zeitraum bereits reserviert.")
             )
 
+    def invoice_or_none(self):
+        try:
+            return self.invoice
+        except Invoice.DoesNotExist:
+            return None
+
 
 def default_due_date():
     return timezone.now().date() + timedelta(days=7)
@@ -171,6 +177,7 @@ class Invoice(models.Model):
     net_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     tax_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     gross_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    pdf_file = models.FileField(upload_to="invoices/", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
